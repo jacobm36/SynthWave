@@ -9,3 +9,6 @@ fullscreen for ordinary webpages.
 
 The game loads Three.js from jsDelivr, so an internet connection is required.
 Use **Options > Rendering Quality** to reduce visual effects on slower devices.
+
+The game can be added to your phone's home screen. If an existing installation
+does not display the icon, remove it and add it again after refreshing the site.
