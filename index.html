@@ -1783,6 +1783,9 @@ const audio={
 };
 const keys=new Set(), pointer={x:.5,y:.43,left:false,right:false};
 const pad={index:null,buttons:[],x:0,y:0,aimX:0,aimY:0,fire:false,lock:false,aiming:false};
+let controllerAutoAim=false;
+try{controllerAutoAim=localStorage.getItem('synthwave.controllerAutoAim')==='true'}
+catch(error){console.warn('Unable to load controller auto-aim setting:',error)}
 let touchEnabled=matchMedia('(pointer: coarse)').matches;
 const flightTouch=$('touchFlight'), touch={steer:null,aim:null,lock:null,x:0,y:0};
 const touchButtons={steer:$('touchSteer'),aim:$('touchAim'),lock:$('touchLock')};
@@ -1856,7 +1859,7 @@ function readPad(){
   ??Array.from(pads).find(p=>p?.mapping==='standard');
  if(!input||input.index!==pad.index){
   if(pad.lock&&game){game.locks.length=0;game.lockHeld=false}
-  Object.assign(pad,{index:input?.index??null,buttons:[],x:0,y:0,aimX:0,aimY:0,fire:false,lock:false});
+  Object.assign(pad,{index:input?.index??null,buttons:[],x:0,y:0,aimX:0,aimY:0,fire:false,lock:false,aiming:false});
  }
  if(!input)return;
  const buttons=input.buttons.map(b=>b.pressed||b.value>.35);
@@ -2008,7 +2011,12 @@ function menu(next,page='',index=0){
   entries.push(['Back',()=>show('options',3),'back']);
  }else if(page==='controls'){
   detail='<h2>Controls</h2>'+controlGuide;
-  entries.push(['Back',()=>mode==='title'?show('options',1):show('',3),'back']);
+  entries.push(['Controller auto-aim: '+(controllerAutoAim?'on':'off'),()=>{
+   controllerAutoAim=!controllerAutoAim;
+   try{localStorage.setItem('synthwave.controllerAutoAim',String(controllerAutoAim))}
+   catch(error){console.warn('Unable to save controller auto-aim setting:',error)}
+   show('controls',0);
+  }],['Back',()=>mode==='title'?show('options',1):show('',3),'back']);
  }else if(mode==='continue'){
   detail='<div id="continueTimer" aria-label="Seconds remaining">10</div>';
   entries.push(['Continue',continueFlight],['End run',()=>menu('loss')]);
@@ -3400,7 +3408,7 @@ const targetPosition=t=>t.pos||t.g.position;
 function aim(dt){
  if(pad.aimX||pad.aimY)pad.aiming=true;
  if(pad.aiming&&!touch.aim&&!touch.lock){
-  const follow=1-Math.exp(-dt*18);
+  const follow=1-Math.exp(-dt*13.5);
   pointer.x=mix(pointer.x,.5+pad.aimX*.46,follow);
   pointer.y=mix(pointer.y,.43+pad.aimY*(pad.aimY>0?.52:.39),follow);
  }
@@ -3414,7 +3422,7 @@ function aim(dt){
   const error=Math.hypot((projected.x-tx)*camera.aspect,projected.y-ty);
   const visible=projected.z>0&&projected.z<1;
   if(visible&&error<best){best=error;preferred=t}
-  return {t,error,visible};
+  return {t,error,visible,onScreen:visible&&Math.abs(projected.x)<=1&&Math.abs(projected.y)<=1};
  });
  for(const hazard of g.gates){
   if(!hazard.joint||hazard.dead)continue;
@@ -3424,6 +3432,10 @@ function aim(dt){
  }
  const depth=preferred?targetPosition(preferred).clone().sub(camera.position).dot(viewVector):87;
  targetPoint.copy(camera.position).addScaledVector(ray,depth/Math.max(.1,ray.dot(viewVector)));
+ if(controllerAutoAim&&pad.fire&&!touch.aim&&!touch.lock&&!pointer.left&&!keys.has('Space')){
+  const assisted=candidates.filter(v=>v.onScreen&&v.error<.25).sort((a,b)=>a.error-b.error)[0];
+  if(assisted){preferred=assisted.t;targetPoint.copy(targetPosition(preferred))}
+ }
  g.onTarget=!!preferred&&targetPoint.distanceToSquared(targetPosition(preferred))<Math.pow((preferred.def?.r??preferred.r)+.47,2);
  g.focus=g.onTarget?preferred:null;
  g.lockDelay=Math.max(0,g.lockDelay-dt);
