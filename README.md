@@ -10,7 +10,8 @@ fullscreen for ordinary webpages.
 The game loads Three.js from jsDelivr, so an internet connection is required.
 Use **Options > Rendering Quality** to reduce visual effects on slower devices.
 
-Controller right-stick aiming is 25% slower. Under **Options > Controls**, you
+Controller right-stick aiming is 25% slower and has a 25% smaller range around
+the center of the screen. Under **Options > Controls**, you
 can enable controller auto-aim, which directs shots toward a nearby visible enemy
 or vulnerable boss target while firing with the controller. It is off by default
 and does not affect mouse or touch aiming.

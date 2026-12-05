@@ -3409,8 +3409,8 @@ function aim(dt){
  if(pad.aimX||pad.aimY)pad.aiming=true;
  if(pad.aiming&&!touch.aim&&!touch.lock){
   const follow=1-Math.exp(-dt*13.5);
-  pointer.x=mix(pointer.x,.5+pad.aimX*.46,follow);
-  pointer.y=mix(pointer.y,.43+pad.aimY*(pad.aimY>0?.52:.39),follow);
+  pointer.x=mix(pointer.x,.5+pad.aimX*.46*.75,follow);
+  pointer.y=mix(pointer.y,.43+pad.aimY*(pad.aimY>0?.52:.39)*.75,follow);
  }
  const g=game, held=Boolean(touch.lock)||pad.lock||pointer.right||keys.has('ShiftLeft')||keys.has('ShiftRight');
  const tx=pointer.x*2-1,ty=1-pointer.y*2;
